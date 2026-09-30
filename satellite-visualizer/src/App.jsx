@@ -5,6 +5,7 @@ import { OrbitControls, Stars } from '@react-three/drei'
 import Earth from './Earth'
 import Satellites from './components/Satellites'
 import GroundTrack from './components/GroundTrack'
+import SunAndMoon from './components/SunAndMoon'
 
 // Sources are defined OUTSIDE the component on purpose so their references
 // are stable (inline objects would trigger an infinite refetch loop).
@@ -21,6 +22,12 @@ const CANADIAN_SOURCE = {
   ],
 }
 
+/**
+ * Earth, Sun, Moon, satellites and ground track share one group, so the
+ * whole assembly rotates together. Every marker stays locked over its
+ * correct ground position and the day/night line stays on the right
+ * geography (the spin is a time-lapse, as explained earlier).
+ */
 function RotatingWorld({ onSelect, selected, speed = 0.05 }) {
   const groupRef = useRef()
 
@@ -33,8 +40,8 @@ function RotatingWorld({ onSelect, selected, speed = 0.05 }) {
   return (
     <group ref={groupRef}>
       <Earth />
+      <SunAndMoon />
 
-      {/* General layer: white icons, name shows on hover or when selected */}
       <Satellites
         source={GENERAL_SOURCE}
         onSelect={onSelect}
@@ -43,7 +50,6 @@ function RotatingWorld({ onSelect, selected, speed = 0.05 }) {
         labels="hover"
       />
 
-      {/* Canadian layer: bigger green icons, names always visible */}
       <Satellites
         source={CANADIAN_SOURCE}
         onSelect={onSelect}
@@ -62,15 +68,18 @@ export default function App() {
   const [selected, setSelected] = useState(null)
 
   return (
-    <div style={{ width: '100vw', height: '100vh', background: '#000' }}>
-      <Canvas camera={{ position: [0, 0, 4], fov: 50 }}>
-        <ambientLight intensity={1.2} />
-        <directionalLight position={[5, 3, 5]} intensity={2} />
+    <div style={{ width: '100vw', height: '100dvh', background: '#000' }}>
+      <Canvas dpr={[1, 2]} camera={{ position: [0, 0, 4], fov: 50 }}>
+        {/* Low ambient light so the night side is dark but not pitch black.
+            The main light now comes from the Sun inside SunAndMoon. */}
+        <ambientLight intensity={0.25} />
+
         <Stars radius={100} depth={50} count={3000} factor={4} fade />
 
         <RotatingWorld onSelect={setSelected} selected={selected} />
 
-        <OrbitControls enablePan={false} minDistance={1.5} maxDistance={10} />
+        {/* maxDistance raised so you can zoom out far enough to see the Moon */}
+        <OrbitControls enablePan={false} minDistance={1.5} maxDistance={25} />
       </Canvas>
 
       {selected && (
@@ -86,6 +95,7 @@ export default function App() {
             color: '#fff',
             fontFamily: 'system-ui, sans-serif',
             minWidth: 220,
+            maxWidth: 'calc(100vw - 40px)',
           }}
         >
           <h2 style={{ margin: '0 0 10px', fontSize: 15 }}>{selected.name}</h2>
