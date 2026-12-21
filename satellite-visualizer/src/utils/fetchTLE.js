@@ -1,11 +1,9 @@
 // src/utils/fetchTLE.js
-// Fetches TLE data from CelesTrak.
-
-const BASE = 'https://celestrak.org/NORAD/elements/gp.php'
+// Loads TLE data saved in public/tle (updated by a GitHub Action from CelesTrak).
 
 // Single satellite by NORAD catalog number.
 export async function fetchTLE(noradId) {
-  const response = await fetch(`${BASE}?CATNR=${noradId}&FORMAT=tle`)
+  const response = await fetch(`/tle/${noradId}.txt`)
   if (!response.ok) {
     throw new Error(`Failed to fetch TLE for ${noradId}: ${response.status}`)
   }
@@ -32,10 +30,10 @@ export async function fetchMultipleTLEs(noradIds) {
     .map((r) => r.value)
 }
 
-// A whole CelesTrak group in one request.
-// Groups: 'stations', 'visual', 'weather', 'resource', 'science', ...
+// A whole group from one saved file.
+// Each group you use must also be downloaded by the GitHub Action.
 export async function fetchGroupTLEs(group) {
-  const response = await fetch(`${BASE}?GROUP=${group}&FORMAT=tle`)
+  const response = await fetch(`/tle/${group}.txt`)
   if (!response.ok) {
     throw new Error(`Failed to fetch group ${group}: ${response.status}`)
   }
@@ -46,7 +44,7 @@ export async function fetchGroupTLEs(group) {
     .map((l) => l.trim())
     .filter(Boolean)
 
-  // Response repeats: name, line1, line2, name, line1, line2, ...
+  // File repeats: name, line1, line2, name, line1, line2, ...
   const tles = []
   for (let i = 0; i + 2 < lines.length; i += 3) {
     tles.push({ name: lines[i], line1: lines[i + 1], line2: lines[i + 2] })
